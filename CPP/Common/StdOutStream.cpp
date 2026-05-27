@@ -87,6 +87,20 @@ void CStdOutStream::Normalize_UString__LF_Allowed(UString &s)
     }
 }
 
+static inline bool IsDangerousTerminalChar(wchar_t c)
+{
+  // return ((c <= 13 && c >= 7) || c == 0x1b);
+  if (c < 0x20) return true;
+  if (c < 0x7F) return false;
+  if (c < 0x9F + 1) return true;
+  // Unicode Bidirectional (BiDi) control characters:
+  if (c < 0x202A) return false;
+  if (c < 0x202E + 1) return true;
+  if (c < 0x2066) return false;
+  if (c < 0x2069 + 1) return true;
+  return false;
+}
+
 void CStdOutStream::Normalize_UString(UString &s)
 {
   unsigned len = s.Len();
@@ -95,15 +109,18 @@ void CStdOutStream::Normalize_UString(UString &s)
   if (IsTerminalMode)
     for (unsigned i = 0; i < len; i++)
     {
-      wchar_t c = d[i];
-      if (c <= 13 && c >= 7)
+      if (IsDangerousTerminalChar(d[i]))
         d[i] = kReplaceChar;
     }
   else
     for (unsigned i = 0; i < len; i++)
     {
       wchar_t c = d[i];
-      if (c == '\n')
+      if (c == '\n'
+#ifdef _WIN32
+        || c == '\r'
+#endif
+        )
         d[i] = kReplaceChar;
     }
 }

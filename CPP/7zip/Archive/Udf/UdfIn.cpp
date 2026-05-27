@@ -375,10 +375,10 @@ HRESULT CFileId::Parse(const Byte *p, size_t size, size_t &processed)
   processed += impLen;
   Id.Parse(p + processed, idLen);
   processed += idLen;
-  for (;(processed & 3) != 0; processed++)
-    if (p[processed] != 0)
+  for (; processed & 3; processed++)
+    if (processed >= size || p[processed])
       return S_FALSE;
-  return (processed <= size) ? S_OK : S_FALSE;
+  return S_OK;
 }
 
 HRESULT CInArchive::ReadFileItem(int volIndex, int fsIndex, const CLongAllocDesc &lad, int numRecurseAllowed)

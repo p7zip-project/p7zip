@@ -120,7 +120,7 @@ bool CHeader::Parse(const Byte *p)
       return false;
     sectorsPerClusterLog = t;
     ClusterSizeLog = SectorSizeLog + sectorsPerClusterLog;
-    if (ClusterSizeLog > 30)
+    if (ClusterSizeLog > 21)
       return false;
   }
 

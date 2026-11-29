@@ -161,21 +161,25 @@ STDMETHODIMP CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)
             }
             
             // printf("\nDeflate");
-            if (sectorOffset != _posInArc)
+            // read only the compressed bytes that are not cached yet
+            if (dataSize > _comprSize)
             {
-              // printf("\nDeflate %12I64x %12I64x\n", sectorOffset, sectorOffset - _posInArc);
-              RINOK(Seek(sectorOffset));
-            }
+              if (sectorOffset != _posInArc)
+              {
+                // printf("\nDeflate %12I64x %12I64x\n", sectorOffset, sectorOffset - _posInArc);
+                RINOK(Seek(sectorOffset));
+              }
             
-            if (_cacheCompressed.Size() < dataSize)
-              return E_FAIL;
-            size_t dataSize3 = dataSize - _comprSize;
-            size_t dataSize2 = dataSize3;
-            RINOK(ReadStream(Stream, _cacheCompressed + _comprSize, &dataSize2));
-            _posInArc += dataSize2;
-            if (dataSize2 != dataSize3)
-              return E_FAIL;
-            _comprSize += dataSize2;
+              if (_cacheCompressed.Size() < dataSize)
+                return E_FAIL;
+              size_t dataSize3 = dataSize - _comprSize;
+              size_t dataSize2 = dataSize3;
+              RINOK(ReadStream(Stream, _cacheCompressed + _comprSize, &dataSize2));
+              _posInArc += dataSize2;
+              if (dataSize2 != dataSize3)
+                return E_FAIL;
+              _comprSize += dataSize2;
+            }
             
             const size_t kSectorMask = (1 << 9) - 1;
             size_t offsetInSector = ((size_t)offset & kSectorMask);

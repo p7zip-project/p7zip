@@ -283,6 +283,39 @@ MEM_STATIC U64 MEM_readLE64(const void* memPtr)
         return MEM_swap64(MEM_read64(memPtr));
 }
 
+/* Size of the output buffer needed to decode one frame, taken from the frame
+ * header.  LZ4, LZ5 and Lizard share this layout:
+ *
+ *   magic(4)  FLG(1)  BD(1)  [content size(8)]  [dictID(4)]  HC(1)
+ *
+ * The 8-byte content size field is present ONLY when FLG bit 3 (0x08) is
+ * set, so it must never be read unconditionally: a frame short enough that
+ * the field would run past the end of the buffer must not be read at all.
+ *
+ * Returns the declared content size, or 0 when the header does not carry
+ * one (the caller then falls back to a default buffer size).
+ */
+MEM_STATIC size_t MEM_frameContentSize(const void* memPtr, size_t size, U32 magic)
+{
+    const BYTE* p = (const BYTE*)memPtr;
+    U64 contentSize;
+
+    if (size < 6)                    /* magic + FLG + BD */
+        return 0;
+    if (MEM_readLE32(p) != magic)
+        return 0;
+    if ((p[4] & 0x08) == 0)          /* FLG: no content-size field */
+        return 0;
+    if (size < 14)                   /* magic(4) + FLG(1) + BD(1) + size(8) */
+        return 0;
+
+    contentSize = MEM_readLE64(p + 6);
+    if (contentSize > (U64)(size_t)-1)
+        return 0;                    /* does not fit in size_t */
+
+    return (size_t)contentSize;
+}
+
 MEM_STATIC void MEM_writeLE64(void* memPtr, U64 val64)
 {
     if (MEM_isLittleEndian())

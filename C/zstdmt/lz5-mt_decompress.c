@@ -325,14 +325,15 @@ static void *pt_decompress(void *arg)
 		if (in->size == 0)
 			break;
 
-		/* mininmal frame */
-		if (in->size < 40 && ctx->frames == 1) {
+		/* Size the output buffer from the frame header.  The content-size
+		   field at offset 6 exists only when the FLG bit is set, so it is
+		   read through MEM_frameContentSize() instead of unconditionally:
+		   a frame shorter than 14 bytes has no such field, and reading it
+		   would go past the end of the buffer. */
+		out->size = MEM_frameContentSize(in->buf, in->size,
+						 LZ5FMT_MAGICNUMBER);
+		if (out->size == 0)
 			out->size = 1024 * 64;
-		} else {
-			/* get frame size for output buffer */
-			unsigned char *src = (unsigned char *)in->buf + 6;
-			out->size = (size_t) MEM_readLE64(src);
-		}
 
 		if (out->allocated < out->size) {
 			if (out->allocated)

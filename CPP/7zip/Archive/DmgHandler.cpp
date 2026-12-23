@@ -486,9 +486,8 @@ HRESULT CFile::Parse(const Byte *p, UInt32 size)
     b.PackSize = Get64(p + 0x20);
     
     // b.PackPos can be 0 for some types. So we don't check it
-    if (!Blocks.IsEmpty())
-      if (b.UnpPos != Blocks.Back().GetNextUnpPos())
-        return S_FALSE;
+    if (b.UnpPos != (Blocks.IsEmpty() ? 0 : Blocks.Back().GetNextUnpPos()))
+      return S_FALSE;
     
     PRF(printf("\nType=%8x  m[1]=%8x  uPos=%8x  uSize=%7x  pPos=%8x  pSize=%7x",
         b.Type, Get32(p + 4), (UInt32)b.UnpPos, (UInt32)b.UnpSize, (UInt32)b.PackPos, (UInt32)b.PackSize));

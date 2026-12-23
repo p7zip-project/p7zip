@@ -2133,6 +2133,8 @@ HRESULT CHandler::ReadBlock(UInt64 blockIndex, Byte *dest, size_t blockSize)
     }
     else
     {
+      if (packBlockSize > _h.BlockSize)
+        return S_FALSE;
       RINOK(ReadStream_FALSE(_limitedInStream, _cachedBlock, packBlockSize));
       _cachedUnpackBlockSize = packBlockSize;
     }

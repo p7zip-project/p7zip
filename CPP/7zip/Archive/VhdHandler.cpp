@@ -326,7 +326,8 @@ HRESULT CHandler::InitAndSeek()
   }
   _virtPos = _posInArc = 0;
   BitMapTag = kUnusedBlock;
-  BitMap.Alloc(Dyn.NumBitMapSectors() << kSectorSize_Log);
+  if (Footer.ThereIsDynamic())
+    BitMap.Alloc(Dyn.NumBitMapSectors() << kSectorSize_Log);
   return Seek(0);
 }
 
@@ -540,7 +541,27 @@ STDMETHODIMP CHandler::Read(void *data, UInt32 size, UInt32 *processedSize)
   }
   if (size == 0)
     return S_OK;
+  if (Footer.IsFixed())
+  {
+    // a fixed disk has no block allocation table: read the data directly
+    if (_virtPos >= _posInArcLimit)
+      return S_FALSE;
+    {
+      const UInt64 rem = _posInArcLimit - _virtPos;
+      if (size > rem)
+        size = (UInt32)rem;
+    }
+    RINOK(Stream->Seek(_startOffset + _virtPos, STREAM_SEEK_SET, NULL));
+    UInt32 processedSize2 = 0;
+    HRESULT res2 = Stream->Read(data, size, &processedSize2);
+    if (processedSize)
+      *processedSize = processedSize2;
+    _virtPos += processedSize2;
+    return res2;
+  }
   UInt32 blockIndex = (UInt32)(_virtPos >> Dyn.BlockSizeLog);
+  if (blockIndex >= (UInt32)Bat.Size())
+    return E_FAIL;
   UInt32 blockSectIndex = Bat[blockIndex];
   UInt32 blockSize = (UInt32)1 << Dyn.BlockSizeLog;
   UInt32 offsetInBlock = (UInt32)_virtPos & (blockSize - 1);
